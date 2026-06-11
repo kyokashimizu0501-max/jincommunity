@@ -1,0 +1,15 @@
+services:
+  - type: worker
+    name: discord-report-bot
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: ANNOUNCE_CHANNEL_NAME
+        value: 今日やること宣言🦑
+      - key: REPORT_CHANNEL_NAME
+        value: 隔週報告☘️
+      - key: REPORT_HOUR
+        value: 21
