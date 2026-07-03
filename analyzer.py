@@ -9,8 +9,16 @@ from collector import MemberReport
 
 load_dotenv()
 
-_client = genai.Client(api_key=os.getenv('GEMINI_API_KEY', ''))
 _MODEL = 'gemini-2.5-flash-lite'
+_client: genai.Client | None = None
+
+
+def _get_client() -> genai.Client:
+    """Clientはここで初めて生成する（インポート時にAPIキー検証で落ちるのを防ぐ）"""
+    global _client
+    if _client is None:
+        _client = genai.Client(api_key=os.getenv('GEMINI_API_KEY', ''))
+    return _client
 
 
 def _build_prompt(report: MemberReport) -> str:
@@ -58,7 +66,7 @@ class FeedbackAnalyzer:
             return _fallback_feedback(report)
         try:
             prompt = _build_prompt(report)
-            response = await _client.aio.models.generate_content(
+            response = await _get_client().aio.models.generate_content(
                 model=_MODEL,
                 contents=prompt,
             )
