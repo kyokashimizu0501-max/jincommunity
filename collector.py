@@ -10,7 +10,7 @@
 ③今日の一言
 
 【振り返り】
-0620✅
+0620⭕️
 ②一言コメント（どうだったか）
 """
 
@@ -26,7 +26,7 @@ EVENING_MARKER = '【振り返り】'
 
 _MMDD = r'(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])'
 MMDD_RE        = re.compile(r'^' + _MMDD + r'$')
-MMDD_STATUS_RE = re.compile(r'^' + _MMDD + r'(✅|❌|〇|×|○|△)\s*(.*)?$')
+MMDD_STATUS_RE = re.compile(r'^' + _MMDD + r'(⭕️|✅|❌|〇|×|○|△)\s*(.*)?$')
 
 
 @dataclass
@@ -68,7 +68,7 @@ class MemberReport:
 
     @property
     def achievement_rate(self) -> Optional[float]:
-        """達成率 = ✅件数 ÷ 朝の投稿日数 × 100"""
+        """達成率 = ⭕️件数 ÷ 朝の投稿日数 × 100"""
         m = self.morning_days
         if not m:
             return None
@@ -133,7 +133,7 @@ def _parse_evening(lines: list) -> Optional[EveningEntry]:
         m = MMDD_STATUS_RE.match(line.strip())
         if m:
             date_str = m.group(1) + m.group(2)
-            achieved = m.group(3) in ('✅', '〇', '○')
+            achieved = m.group(3) in ('⭕️', '✅', '〇', '○')
             inline_comment = m.group(4).strip() if m.group(4) else ''
             comment_start = i + 1
             break
@@ -187,13 +187,16 @@ class MessageCollector:
                     # 【目標宣言】マーカーあり
                     idx = next((i for i, l in enumerate(raw_lines) if MORNING_MARKER in l), None)
                     if idx is not None:
-                        after_lines = [l for l in raw_lines[idx + 1:] if l.strip()]
-                        entry = _parse_morning(after_lines)
+                        # 次のマーカーまで、またはメッセージ末尾までを朝パート対象にする
+                        eve_idx = next((i for i, l in enumerate(raw_lines)
+                                        if EVENING_MARKER in l), len(raw_lines))
+                        morning_scope = [l for l in raw_lines[idx + 1:eve_idx] if l.strip()]
+                        entry = _parse_morning(morning_scope)
                         if entry:
                             self._set_day(member_days, uid, entry.date_str,
                                           msg.created_at, morning=entry)
 
-                elif EVENING_MARKER in content:
+                if EVENING_MARKER in content:
                     # 【振り返り】マーカーあり
                     idx = next((i for i, l in enumerate(raw_lines) if EVENING_MARKER in l), None)
                     if idx is not None:
@@ -203,8 +206,9 @@ class MessageCollector:
                             self._set_day(member_days, uid, entry.date_str,
                                           msg.created_at, evening=entry)
 
-                elif any(MMDD_STATUS_RE.match(l.strip()) for l in body_lines):
-                    # マーカーなし・日付＋✅/❌ → 振り返りとして認識
+                elif MORNING_MARKER not in content and \
+                        any(MMDD_STATUS_RE.match(l.strip()) for l in body_lines):
+                    # マーカーなし・日付＋⭕️/❌ → 振り返りとして認識
                     entry = _parse_evening(body_lines)
                     if entry:
                         self._set_day(member_days, uid, entry.date_str,

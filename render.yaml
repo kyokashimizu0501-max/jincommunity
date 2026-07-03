@@ -10,6 +10,10 @@ services:
       - key: ANNOUNCE_CHANNEL_NAME
         value: 今日やること宣言🦑
       - key: REPORT_CHANNEL_NAME
-        value: 隔週報告☘️
+        value: 隔週報告🍀
       - key: REPORT_HOUR
         value: 21
+      - key: GUILD_ID
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

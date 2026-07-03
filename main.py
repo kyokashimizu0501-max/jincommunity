@@ -23,6 +23,7 @@ JST          = timezone(timedelta(hours=9))
 ANNOUNCE_CH  = os.getenv('ANNOUNCE_CHANNEL_NAME', '今日やること宣言🦑')
 REPORT_CH    = os.getenv('REPORT_CHANNEL_NAME', '隔週報告☘️')
 REPORT_HOUR  = int(os.getenv('REPORT_HOUR', '21'))
+GUILD_ID     = int(os.getenv('GUILD_ID', '0'))
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -38,6 +39,9 @@ reporter  = ReportGenerator()
 # ─── チャンネル取得 ────────────────────────────────────────────────────────────
 
 def _get_channel(name: str) -> discord.TextChannel | None:
+    if GUILD_ID:
+        guild = bot.get_guild(GUILD_ID)
+        return discord.utils.get(guild.text_channels, name=name) if guild else None
     for guild in bot.guilds:
         ch = discord.utils.get(guild.text_channels, name=name)
         if ch:

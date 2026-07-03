@@ -81,7 +81,7 @@ def _build_embed(report: MemberReport, feedback: str) -> discord.Embed:
         if day and day.morning:
             m = day.morning
             if day.achieved is True:
-                status_str = '✅ 達成'
+                status_str = '⭕️ 達成'
             elif day.achieved is False:
                 status_str = '❌ 未達成'
             else:
@@ -150,7 +150,7 @@ class ReportGenerator:
 
         for report in member_reports.values():
             try:
-                feedback = analyzer.generate_feedback(report)
+                feedback = await analyzer.generate_feedback(report)
                 embed = _build_embed(report, feedback)
                 await report_channel.send(embed=embed)
             except discord.Forbidden:
