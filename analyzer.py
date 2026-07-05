@@ -2,6 +2,7 @@
 Geminiを使ったパーソナライズフィードバック生成モジュール
 """
 
+import asyncio
 import os
 from google import genai
 from dotenv import load_dotenv
@@ -10,6 +11,8 @@ from collector import MemberReport
 load_dotenv()
 
 _MODEL = 'gemini-2.5-flash-lite'
+_MAX_RETRIES = 3
+_RETRY_BASE_DELAY_SEC = 2
 _client: genai.Client | None = None
 
 
@@ -64,13 +67,24 @@ class FeedbackAnalyzer:
     async def generate_feedback(self, report: MemberReport) -> str:
         if not os.getenv('GEMINI_API_KEY'):
             return _fallback_feedback(report)
-        try:
-            prompt = _build_prompt(report)
-            response = await _get_client().aio.models.generate_content(
-                model=_MODEL,
-                contents=prompt,
-            )
-            return response.text.strip()
-        except Exception as e:
-            print(f'Gemini APIエラー ({report.member_name}): {e}')
-            return _fallback_feedback(report)
+
+        prompt = _build_prompt(report)
+        last_error: Exception | None = None
+
+        for attempt in range(_MAX_RETRIES):
+            try:
+                response = await _get_client().aio.models.generate_content(
+                    model=_MODEL,
+                    contents=prompt,
+                )
+                return response.text.strip()
+            except Exception as e:
+                last_error = e
+                if attempt < _MAX_RETRIES - 1:
+                    delay = _RETRY_BASE_DELAY_SEC * (2 ** attempt)
+                    print(f'Gemini APIエラー ({report.member_name}, {attempt + 1}回目): {e} '
+                          f'→ {delay}秒後にリトライします')
+                    await asyncio.sleep(delay)
+
+        print(f'Gemini APIエラー ({report.member_name}, {_MAX_RETRIES}回とも失敗): {last_error}')
+        return _fallback_feedback(report)
