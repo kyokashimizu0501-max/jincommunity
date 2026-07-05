@@ -6,10 +6,12 @@ Discord週次レポートBot エントリポイント
 強制送信:  python main.py --force   → 重複チェックなしで投稿して終了
 """
 
+import asyncio
 import os
 import sys
 from datetime import datetime, timedelta, timezone
 import discord
+from aiohttp import web
 from discord.ext import commands, tasks
 from dotenv import load_dotenv
 
@@ -108,7 +110,27 @@ async def on_ready():
         await bot.close()
 
 
+# ─── ヘルスチェック用ダミーサーバー ─────────────────────────────────────────────
+# RenderのWeb ServiceはHTTPポートの待ち受けが無いとデプロイが完了しない。
+# Bot自体はHTTPサーバーを必要としないため、判定を通すためだけに空レスポンスを返す。
+
+async def _start_healthcheck_server() -> None:
+    port = int(os.getenv('PORT', '8080'))
+    app = web.Application()
+    app.router.add_get('/', lambda request: web.Response(text='OK'))
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, '0.0.0.0', port)
+    await site.start()
+    print(f'ヘルスチェック用サーバーをポート{port}で起動しました。')
+
+
 # ─── 起動 ─────────────────────────────────────────────────────────────────────
+
+async def _main(token: str) -> None:
+    await _start_healthcheck_server()
+    await bot.start(token)
+
 
 if __name__ == '__main__':
     token = os.getenv('DISCORD_TOKEN', '')
@@ -124,4 +146,4 @@ if __name__ == '__main__':
     elif '--report' in args:
         _RUN_MODE = 'report'
 
-    bot.run(token)
+    asyncio.run(_main(token))
